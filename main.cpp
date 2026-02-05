@@ -1,17 +1,8 @@
 #include <iostream>
 #include <stdio.h>
 #include <string.h>
-//  Primitive message contrustor
-//  CLI
-//  1. Add message pieces
-//  2. Undo
-//  3. Show full message
-//
 
-
-// # messageasdsdasd
-// undo
-// show
+using namespace std;
 
 #define wellcome_message "Wellcome! You can use this program as follow:\n" \
                 "   type \"show\" to show current message\n" \
@@ -33,11 +24,11 @@ enum class MessageType {
 
 class InputValidator {
 public:
-    MessageType checkMessageType(const char *line) {
-        if (strncmp(line,"undo", 4) == 0) {
+    MessageType checkMessageType(const char* line) {
+        if (strncmp(line, "undo", 4) == 0) {
             return MessageType::UNDO;
         }
-        if (strncmp(line,"show", 4) == 0) {
+        if (strncmp(line, "show", 4) == 0) {
             return MessageType::SHOW;
         }
         if (line[0] == grill_symbol) {
@@ -51,44 +42,54 @@ public:
 class Message {
 public:
     int length;
-    char *arr;
+    char* arr;
 
     Message() {
         arr = NULL;
         length = 0;
     }
-    Message(const char* str) {
-        int strLen = strlen(str);
-        arr = new char[strLen + 1];
 
-        strcpy(arr, str);
-        length = strLen;
+    Message(const char* str) {
+        length = strlen(str);
+        arr = new char[length + 1];
+        strcpy_s(arr,length + 1 ,str);
     }
 
-    const char * getLine() {
+    Message(const Message& other) {
+        length = other.length;
+        arr = new char[length + 1];
+        strcpy_s(arr,length + 1,other.arr);
+    }
+
+    Message& operator=(const Message& other) {
+        if (this != &other) {
+            delete[] arr;
+            length = other.length;
+            arr = new char[length + 1];
+            strcpy_s(arr,length + 1,other.arr);
+        }
+        return *this;
+    }
+
+    const char* getLine() {
         return arr;
     }
 
     ~Message() {
-        // delete[] arr;
+        delete[] arr;
     }
 };
 
-// blablabla
-// 66 71 65 66 71 65 66 71 65 66 71 65
-
-// [{message, len}, {message, len},{message, len},{message, len},]
-// count/line/size
 class MessageArray {
 private:
-    void copySelf(Message *newMessages) {
+    void copySelf(Message* newMessages) {
         for (int i = 0; i < size; i++) {
-            newMessages[i] = std::move(messages[i]);
+            newMessages[i] = messages[i];
         }
     }
 
 public:
-    Message *messages;
+    Message* messages;
     int size;
 
     MessageArray() {
@@ -96,23 +97,16 @@ public:
         size = 0;
     }
 
-    //
-    // asdsad
-    // asdsad asdsad
-    // asdsad asdsad asdsad
-    // asdsad asdsad
     void undoLastMessage() {
-        if (size)
-            size--;
-        if (size == 0)
-            delete[] messages;
+        if (size == 0) return;
+        size--;
     }
 
     void addMessage(Message message) {
-        Message *newMessages = new Message[size + 1];
+        Message* newMessages = new Message[size + 1];
         copySelf(newMessages);
-        delete[] messages;
         newMessages[size] = message;
+        delete[] messages;
         messages = newMessages;
         size++;
     }
@@ -124,18 +118,17 @@ public:
 
 class MessagesPrinter {
 public:
-    int printMessages(MessageArray& messageArray) {
-        int printedMessages = 0;
+    void printMessages(MessageArray& messageArray) {
         for (int i = 0; i < messageArray.size; i++) {
-            std::cout << messageArray.messages[i].arr;
-            printedMessages++;
+            cout << messageArray.messages[i].arr;
         }
-        return printedMessages;
+        cout << endl;
     }
 };
 
 int main() {
-    std::cout << wellcome_message;
+    cout << wellcome_message;
+    cout << "Type one of the command below\n\n";
     char line[LINE_SIZE + 1];
     InputValidator validator = {};
     MessageArray messages = {};
@@ -143,20 +136,23 @@ int main() {
 
     while (true) {
         if (fgets(line, LINE_SIZE, stdin) == NULL) {
-            std::cerr << "Failed to read input\n";
+            cerr << "Failed to read input\n";
             return -1;
         };
 
+        line[strcspn(line, "\n")] = '\0';
+
         MessageType messageType = validator.checkMessageType(line);
+        
         if (messageType == MessageType::INVALID) {
-            std::cerr << wrong_input_message;
-            std::cerr << std::endl;
+            cerr << wrong_input_message;
+            cerr << endl;
             continue;
         }
 
         if (messageType == MessageType::NEW_MESSAGE) {
-            Message newMessage {line + 1};
-            messages.addMessage(std::move(newMessage));
+            Message newMessage{ line + 1 };
+            messages.addMessage(newMessage);
         }
 
         if (messageType == MessageType::SHOW) {
@@ -166,8 +162,6 @@ int main() {
         if (messageType == MessageType::UNDO) {
             messages.undoLastMessage();
         }
-
-        std::cout << "Type one of the command below\n\n";
     }
 
     return 0;
